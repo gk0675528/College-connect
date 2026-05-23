@@ -1,0 +1,580 @@
+ <!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusConnect - The Complete Ecosystem</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #4F46E5; /* Indigo */
+            --success: #10b981; /* Green for Free/Verification */
+            --gold: #d97706;    /* Gold for Paid */
+            --danger: #ef4444;  /* Red for Block/Report */
+            --bg-body: #f3f4f6;
+            --bg-card: #ffffff;
+            --text-main: #1f2937;
+            --text-light: #6b7280;
+            --border: #e5e7eb;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --radius: 12px;
+            --nav-height: 60px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg-body); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* --- Utilities --- */
+        .hidden { display: none !important; }
+        .btn { padding: 10px 20px; border-radius: var(--radius); border: none; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; font-size: 0.9rem; }
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-success { background-color: var(--success); color: white; }
+        .btn-gold { background-color: var(--gold); color: white; }
+        .btn-outline { border: 1px solid var(--border); background: white; color: var(--text-main); }
+        .btn-ghost { background: transparent; color: var(--text-light); padding: 5px; border-radius: 5px; }
+        .btn-ghost:hover { background: #f3f4f6; color: var(--danger); }
+
+        .badge { padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+        .badge-verified { background-color: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+        .badge-tier { background-color: #f3f4f6; color: #374151; }
+        .badge-topic { background-color: #e0e7ff; color: #4338ca; }
+
+        /* --- Auth Screen --- */
+        #auth-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, var(--primary) 0%, #818cf8 100%);
+            display: flex; justify-content: center; align-items: center; z-index: 2000;
+        }
+        .auth-card { background: white; padding: 2.5rem; border-radius: 24px; width: 90%; max-width: 450px; text-align: center; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); }
+        .form-control { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid var(--border); border-radius: 8px; font-size: 1rem; }
+        .file-upload { border: 2px dashed var(--border); padding: 15px; border-radius: 8px; margin-top: 10px; cursor: pointer; background: #f9fafb; }
+        .file-upload:hover { border-color: var(--primary); background: #eff6ff; }
+
+        /* --- Main Layout --- */
+        #app-layout { display: flex; height: 100%; max-width: 1200px; margin: 0 auto; width: 100%; }
+        .sidebar { width: 260px; background: white; border-right: 1px solid var(--border); padding: 1.5rem 1rem; display: flex; flex-direction: column; }
+        .logo { font-size: 1.4rem; font-weight: 800; color: var(--primary); margin-bottom: 2rem; display: flex; align-items: center; gap: 10px; }
+        .nav-item { padding: 12px 16px; border-radius: var(--radius); color: var(--text-light); text-decoration: none; margin-bottom: 5px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: 0.2s; }
+        .nav-item:hover, .nav-item.active { background-color: #eef2ff; color: var(--primary); font-weight: 600; }
+        .main-content { flex: 1; overflow-y: auto; padding: 1.5rem; position: relative; }
+
+        /* --- Feed & Posts --- */
+        .post-card { background: white; border-radius: var(--radius); padding: 0; margin-bottom: 2rem; box-shadow: var(--shadow); border: 1px solid var(--border); overflow: hidden; }
+        .post-header { padding: 1rem 1.5rem; display: flex; align-items: center; justify-content: space-between; }
+        .avatar { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; }
+        .post-content { padding: 0 1.5rem 1.5rem; font-size: 1rem; line-height: 1.6; }
+        .post-actions { padding: 10px 1.5rem; background: #f9fafb; border-top: 1px solid #f3f4f6; display: flex; gap: 20px; }
+        .action-btn { background: none; border: none; color: var(--text-light); cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 0.9rem; }
+        
+        /* Comments */
+        .comments-section { background: #f9fafb; padding: 1rem 1.5rem; border-top: 1px solid #e5e7eb; }
+        .comment { display: flex; gap: 10px; margin-bottom: 1rem; }
+        .comment-avatar { width: 32px; height: 32px; border-radius: 50%; }
+        .comment-bubble { background: white; padding: 8px 12px; border-radius: 12px; border: 1px solid #e5e7eb; flex: 1; font-size: 0.9rem; }
+
+        /* --- Mentors Grid --- */
+        .mentors-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; }
+        .mentor-card { background: white; padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); text-align: center; position: relative; transition: transform 0.2s; }
+        .mentor-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+        .price-tag { position: absolute; top: 10px; right: 10px; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; }
+        .price-free { background: var(--success); color: white; }
+        .price-paid { background: var(--gold); color: white; }
+
+        /* --- Modals --- */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 3000; display: flex; justify-content: center; align-items: center; }
+        .modal-box { background: white; padding: 2rem; border-radius: 16px; width: 90%; max-width: 400px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        .report-option { padding: 10px; border: 1px solid var(--border); margin-bottom: 5px; border-radius: 6px; cursor: pointer; }
+        .report-option:hover, .report-option.selected { background: #eff6ff; border-color: var(--primary); }
+
+        /* --- Chat --- */
+        .chat-container { background: white; height: calc(100vh - 150px); display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+        .chat-messages { flex: 1; padding: 1rem; overflow-y: auto; background: #f9fafb; display: flex; flex-direction: column; gap: 10px; }
+        .msg { max-width: 75%; padding: 10px 15px; border-radius: 12px; font-size: 0.95rem; }
+        .msg-mine { background: var(--primary); color: white; align-self: flex-end; }
+        .msg-theirs { background: white; border: 1px solid var(--border); align-self: flex-start; }
+
+        /* --- Toast --- */
+        #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background-color: #1f2937; color: white; padding: 12px 24px; border-radius: 50px; opacity: 0; pointer-events: none; transition: 0.3s; z-index: 4000; }
+
+        /* --- Responsive --- */
+        @media (max-width: 768px) {
+            #app-layout { flex-direction: column; }
+            .sidebar { width: 100%; height: 60px; flex-direction: row; position: fixed; bottom: 0; z-index: 500; padding: 0; border-top: 1px solid var(--border); justify-content: space-around; }
+            .logo, .nav-text { display: none; }
+            .nav-item { flex-direction: column; font-size: 0.7rem; padding: 5px; }
+            .nav-item i { font-size: 1.2rem; }
+            .main-content { padding-bottom: 70px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Auth / Verification Screen -->
+    <div id="auth-screen">
+        <div class="auth-card">
+            <h1>CampusConnect</h1>
+            <p style="color: var(--text-light); margin-bottom: 1.5rem;">Verified Community • Safe Mentorship</p>
+            <form id="login-form">
+                <div style="text-align: left;">
+                    <label style="font-weight: 600; font-size: 0.9rem;">Full Name</label>
+                    <input type="text" id="user-name" class="form-control" placeholder="Enter your name" required>
+                    
+                    <label style="font-weight: 600; font-size: 0.9rem;">Role</label>
+                    <select id="user-role" class="form-control" onchange="updateIdLabel()">
+                        <option value="student_tier34">Tier 3/4 College Student</option>
+                        <option value="student_tier12">Tier 1/2 (IIT/NIT) Student</option>
+                        <option value="professor">Professor / Faculty</option>
+                        <option value="expert">Industry Expert</option>
+                    </select>
+
+                    <label style="font-weight: 600; font-size: 0.9rem;">College / Organization</label>
+                    <input type="text" id="user-college" class="form-control" placeholder="e.g. IIT Delhi, Google, Local College">
+
+                    <label style="font-weight: 600; font-size: 0.9rem;" id="id-label">Upload College ID</label>
+                    <div class="file-upload" onclick="document.getElementById('id-file').click()">
+                        <i class="fas fa-cloud-upload-alt" style="font-size: 1.5rem; color: var(--primary);"></i>
+                        <p id="file-name" style="font-size: 0.8rem; margin-top: 5px;">Click to upload ID (for Verification)</p>
+                        <input type="file" id="id-file" class="hidden" accept="image/*">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 1.5rem; padding: 12px;">
+                    Verify & Join <i class="fas fa-check-circle"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Report Modal -->
+    <div id="report-modal" class="modal-overlay hidden">
+        <div class="modal-box">
+            <h3 style="margin-bottom: 10px;">Report Content</h3>
+            <p style="color: #666; font-size: 0.9rem; margin-bottom: 15px;">Why are you reporting this?</p>
+            <div class="report-options">
+                <div class="report-option" onclick="selectReport(this, 'Spam')">Spam</div>
+                <div class="report-option" onclick="selectReport(this, 'Harassment')">Harassment</div>
+                <div class="report-option" onclick="selectReport(this, 'Inappropriate')">Inappropriate Content</div>
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 15px; justify-content: flex-end;">
+                <button class="btn btn-outline" onclick="closeModals()">Cancel</button>
+                <button class="btn btn-primary" onclick="submitReport()">Submit</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div id="payment-modal" class="modal-overlay hidden">
+        <div class="modal-box">
+            <h3 style="margin-bottom: 10px;">Booking Session</h3>
+            <div style="background: #f9fafb; padding: 15px; border-radius: 8px; margin: 15px 0;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 5px;">
+                    <span>Mentor:</span> <strong id="pay-name">Name</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1.1rem; color: var(--gold); margin-top: 10px; border-top: 1px dashed #ccc; padding-top: 10px;">
+                    <span>Total:</span> <span id="pay-amount">₹0</span>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn btn-outline" style="flex:1" onclick="closeModals()">Cancel</button>
+                <button class="btn btn-gold" style="flex:1" onclick="processPayment()">Pay Now</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="app-layout" class="hidden">
+        <nav class="sidebar">
+            <div class="logo"><i class="fas fa-shield-alt"></i> <span class="nav-text">CampusConnect</span></div>
+            <div class="nav-item active" onclick="switchView('feed')"><i class="fas fa-stream"></i><span class="nav-text">Feed</span></div>
+            <div class="nav-item" onclick="switchView('mentors')"><i class="fas fa-users"></i><span class="nav-text">Mentors</span></div>
+            <div class="nav-item" onclick="switchView('chat')"><i class="fas fa-comments"></i><span class="nav-text">Chat</span></div>
+            <div class="nav-item" onclick="switchView('profile')"><i class="fas fa-user"></i><span class="nav-text">Profile</span></div>
+        </nav>
+
+        <main class="main-content">
+            
+            <!-- View: Feed -->
+            <div id="view-feed">
+                <div style="background: white; padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 2rem;">
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="post-input" class="form-control" placeholder="Share your thoughts, doubts or ideas..." style="margin:0;">
+                        <button class="btn btn-primary" onclick="createPost()">Post</button>
+                    </div>
+                </div>
+                <div id="feed-container"></div>
+            </div>
+
+            <!-- View: Mentors (Freemium) -->
+            <div id="view-mentors" class="hidden">
+                <h2 style="margin-bottom: 10px;">Find Guidance</h2>
+                <p style="color: #666; margin-bottom: 20px; font-size: 0.9rem;">
+                    <span style="color: var(--success); font-weight: bold;">Green = Free</span> • 
+                    <span style="color: var(--gold); font-weight: bold;">Gold = Paid Session</span>
+                </p>
+                <div class="mentors-grid" id="mentors-list"></div>
+            </div>
+
+            <!-- View: Chat -->
+            <div id="view-chat" class="hidden">
+                <div class="chat-container">
+                    <div style="padding: 15px; border-bottom: 1px solid var(--border); font-weight: 600; background: white;" id="chat-header-name">
+                        Select a mentor to chat
+                    </div>
+                    <div class="chat-messages" id="chat-box"></div>
+                    <div style="padding: 10px; border-top: 1px solid var(--border); display: flex; gap: 10px; background: white;">
+                        <input type="text" id="chat-input" class="form-control" placeholder="Type a message..." style="margin:0; flex:1;">
+                        <button class="btn btn-primary" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View: Profile -->
+            <div id="view-profile" class="hidden">
+                <div style="background: white; padding: 2rem; border-radius: 12px; text-align: center; border: 1px solid var(--border);">
+                    <img id="profile-img" src="" style="width: 100px; height: 100px; border-radius: 50%; margin-bottom: 1rem; object-fit: cover;">
+                    <h2 id="profile-name">Name</h2>
+                    <p id="profile-role" style="color: #666; margin-bottom: 10px;">Role</p>
+                    <div id="profile-badges"></div>
+                    <div style="margin-top: 20px; text-align: left; padding: 15px; background: #f9fafb; border-radius: 8px;">
+                        <h4 style="margin-bottom: 10px;">Account Status</h4>
+                        <p style="font-size: 0.9rem; color: #555;">Verified ID: <span id="profile-verified" style="font-weight: bold;"></span></p>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+        // --- Global State ---
+        const state = {
+            currentUser: null,
+            blockedUsers: [],
+            chats: {}, // Stores chat history
+            activeChat: null,
+            pendingPayment: null,
+            reportData: { postId: null, reason: null },
+            
+            // Sample Data
+            posts: [
+                {
+                    id: 1, author: "Dr. A. Verma", role: "professor", college: "IIT Bombay", 
+                    isVerified: true, avatar: "https://picsum.photos/seed/verma/42/42",
+                    content: "Free Q&A session this Sunday on Thermodynamics. All college students welcome! #Education",
+                    likes: 45, comments: []
+                },
+                {
+                    id: 2, author: "Vikram Singh", role: "student_tier34", college: "Govt College (Tier 3)",
+                    isVerified: true, avatar: "https://picsum.photos/seed/vikram/42/42",
+                    content: "Main Data Science seekhna chahta hoon lekin resources nahi mil rahe. Koi guide karega please?",
+                    likes: 12, comments: [
+                        { author: "Rahul (IIT)", role: "student_tier12", text: "Bro, main bhi wahi se tha. Main tujhe free notes bhejta hoon." }
+                    ]
+                },
+                {
+                    id: 3, author: "SpamBot", role: "student_tier34", college: "Unknown",
+                    isVerified: false, avatar: "https://picsum.photos/seed/spam/42/42",
+                    content: "Click here for free laptop! Don't miss out.",
+                    likes: 0, comments: []
+                }
+            ],
+
+            mentors: [
+                { id: 1, name: "Prof. S. Gupta", role: "professor", college: "IIT Delhi", price: 0, type: "free", img: "https://picsum.photos/seed/gupta/80/80" },
+                { id: 2, name: "Rahul Verma", role: "student_tier12", college: "IIT Bombay", price: 0, type: "free", img: "https://picsum.photos/seed/rahul/80/80" },
+                { id: 3, name: "Amit Singh", role: "expert", college: "Ex-Google SDE", price: 1000, type: "paid", img: "https://picsum.photos/seed/amit/80/80" },
+                { id: 4, name: "Dr. Priya", role: "professor", college: "NIT Trichy", price: 500, type: "paid", img: "https://picsum.photos/seed/priya/80/80" },
+                { id: 5, name: "Sneha", role: "student_tier34", college: "Local College", price: 0, type: "free", img: "https://picsum.photos/seed/sneha/80/80" }
+            ]
+        };
+
+        // --- Auth & Verification ---
+        function updateIdLabel() {
+            const role = document.getElementById('user-role').value;
+            const label = document.getElementById('id-label');
+            if(role === 'professor') label.innerText = "Upload Faculty ID";
+            else if(role === 'expert') label.innerText = "Upload Employee ID";
+            else label.innerText = "Upload College ID";
+        }
+
+        document.getElementById('id-file').addEventListener('change', function() {
+            if(this.files[0]) document.getElementById('file-name').innerText = "Selected: " + this.files[0].name;
+        });
+
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = document.getElementById('user-name').value;
+            const role = document.getElementById('user-role').value;
+            const college = document.getElementById('user-college').value;
+            const file = document.getElementById('id-file').files[0];
+
+            // Verification Logic
+            const isVerified = file ? true : false;
+
+            state.currentUser = { name, role, college, isVerified, avatar: `https://picsum.photos/seed/${name}/100/100` };
+            
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('app-layout').classList.remove('hidden');
+            
+            setupProfile();
+            renderFeed();
+            renderMentors();
+            showToast(isVerified ? `Welcome ${name}! Verified.` : `Welcome ${name}! (Unverified)`);
+        });
+
+        // --- Navigation ---
+        function switchView(view) {
+            ['feed', 'mentors', 'chat', 'profile'].forEach(v => document.getElementById(`view-${v}`).classList.add('hidden'));
+            document.getElementById(`view-${view}`).classList.remove('hidden');
+            // Update sidebar active state
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            // Simple index mapping for demo
+            const map = { 'feed':0, 'mentors':1, 'chat':2, 'profile':3 };
+            document.querySelectorAll('.nav-item')[map[view]].classList.add('active');
+        }
+
+        // --- Feed System ---
+        function renderFeed() {
+            const container = document.getElementById('feed-container');
+            container.innerHTML = '';
+            
+            // Filter blocked users
+            const visiblePosts = state.posts.filter(p => !state.blockedUsers.includes(p.author));
+
+            visiblePosts.forEach(post => {
+                const verifiedIcon = post.isVerified ? `<i class="fas fa-check-circle" style="color:#2563eb; font-size:0.8rem;"></i>` : '';
+                
+                // Comments HTML
+                const commentsHtml = post.comments.map(c => `
+                    <div class="comment">
+                        <img src="https://picsum.photos/seed/${c.author}/32/32" class="comment-avatar">
+                        <div class="comment-bubble">
+                            <strong>${c.author}</strong><br>
+                            ${c.text}
+                        </div>
+                    </div>
+                `).join('');
+
+                const html = `
+                    <div class="post-card" id="post-${post.id}">
+                        <div class="post-header">
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <img src="${post.avatar}" class="avatar">
+                                <div>
+                                    <div style="font-weight:600; font-size:0.95rem;">${post.author} ${verifiedIcon}</div>
+                                    <div style="font-size:0.8rem; color:#666;">${post.college}</div>
+                                </div>
+                            </div>
+                            <button class="btn btn-ghost" onclick="toggleMenu(${post.id})"><i class="fas fa-ellipsis-h"></i></button>
+                            <div id="menu-${post.id}" class="hidden" style="position:absolute; right:20px; top:50px; background:white; border:1px solid #ddd; border-radius:8px; box-shadow:0 4px 6px rgba(0,0,0,0.1); width:140px; z-index:100;">
+                                <div style="padding:10px; border-bottom:1px solid #eee; cursor:pointer; font-size:0.9rem;" onclick="openReportModal(${post.id})">Report</div>
+                                <div style="padding:10px; cursor:pointer; font-size:0.9rem; color:var(--danger);" onclick="blockUser('${post.author}')">Block User</div>
+                            </div>
+                        </div>
+                        <div class="post-content">${post.content}</div>
+                        <div class="post-actions">
+                            <button class="action-btn" onclick="likePost(this)"><i class="far fa-heart"></i> ${post.likes}</button>
+                            <button class="action-btn"><i class="far fa-comment"></i> ${post.comments.length}</button>
+                        </div>
+                        <div class="comments-section">
+                            <div id="comments-list-${post.id}">${commentsHtml}</div>
+                            <div style="display:flex; gap:10px; margin-top:10px;">
+                                <input type="text" id="comment-input-${post.id}" class="form-control" placeholder="Write a comment..." style="margin:0; font-size:0.85rem;">
+                                <button class="btn btn-primary btn-sm" onclick="addComment(${post.id})">Reply</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += html;
+            });
+        }
+
+        function createPost() {
+            const txt = document.getElementById('post-input').value;
+            if(!txt) return;
+            state.posts.unshift({
+                id: Date.now(),
+                author: state.currentUser.name,
+                role: state.currentUser.role,
+                college: state.currentUser.college,
+                isVerified: state.currentUser.isVerified,
+                avatar: state.currentUser.avatar,
+                content: txt,
+                likes: 0,
+                comments: []
+            });
+            document.getElementById('post-input').value = '';
+            renderFeed();
+            showToast("Posted!");
+        }
+
+        function addComment(postId) {
+            const input = document.getElementById(`comment-input-${postId}`);
+            const txt = input.value;
+            if(!txt) return;
+            const post = state.posts.find(p => p.id === postId);
+            post.comments.push({ author: state.currentUser.name, text: txt });
+            input.value = '';
+            renderFeed();
+        }
+
+        function toggleMenu(id) {
+            document.querySelectorAll('[id^="menu-"]').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`menu-${id}`).classList.toggle('hidden');
+        }
+
+        // --- Safety: Block & Report ---
+        function blockUser(name) {
+            if(confirm(`Block ${name}? Their posts will be hidden.`)) {
+                state.blockedUsers.push(name);
+                renderFeed();
+                showToast("User blocked.");
+            }
+        }
+
+        function openReportModal(id) {
+            state.reportData.postId = id;
+            state.reportData.reason = null;
+            document.querySelectorAll('.report-option').forEach(el => el.classList.remove('selected'));
+            document.getElementById('report-modal').classList.remove('hidden');
+            document.querySelectorAll('[id^="menu-"]').forEach(el => el.classList.add('hidden'));
+        }
+
+        function selectReport(el, reason) {
+            document.querySelectorAll('.report-option').forEach(e => e.classList.remove('selected'));
+            el.classList.add('selected');
+            state.reportData.reason = reason;
+        }
+
+        function submitReport() {
+            if(!state.reportData.reason) return alert("Select a reason");
+            showToast("Report submitted. Thanks for keeping the community safe.");
+            closeModals();
+        }
+
+        // --- Mentorship & Payment ---
+        function renderMentors() {
+            const list = document.getElementById('mentors-list');
+            list.innerHTML = '';
+            state.mentors.forEach(m => {
+                const isFree = m.price === 0;
+                const priceTag = isFree 
+                    ? `<span class="price-tag price-free">FREE</span>` 
+                    : `<span class="price-tag price-paid">₹${m.price}/hr</span>`;
+                
+                const btnClass = isFree ? 'btn-success' : 'btn-gold';
+                const btnText = isFree ? 'Chat Now' : 'Book Session';
+                const icon = isFree ? 'fa-comments' : 'fa-calendar-check';
+
+                const html = `
+                    <div class="mentor-card">
+                        ${priceTag}
+                        <img src="${m.img}" style="width:70px; height:70px; border-radius:50%; margin-bottom:10px;">
+                        <h3>${m.name}</h3>
+                        <span style="font-size:0.8rem; color:#666;">${m.college}</span>
+                        <div style="margin-top:10px;">
+                            <button class="btn ${btnClass}" style="width:100%; justify-content:center;" onclick="handleConnect(${m.id})">
+                                <i class="fas ${icon}"></i> ${btnText}
+                            </button>
+                        </div>
+                    </div>
+                `;
+                list.innerHTML += html;
+            });
+        }
+
+        function handleConnect(id) {
+            const mentor = state.mentors.find(m => m.id === id);
+            if(mentor.price === 0) {
+                openChat(mentor);
+            } else {
+                state.pendingPayment = mentor;
+                document.getElementById('pay-name').innerText = mentor.name;
+                document.getElementById('pay-amount').innerText = "₹" + mentor.price;
+                document.getElementById('payment-modal').classList.remove('hidden');
+            }
+        }
+
+        function processPayment() {
+            const btn = document.querySelector('.btn-gold');
+            const original = btn.innerText;
+            btn.innerText = "Processing...";
+            setTimeout(() => {
+                btn.innerText = original;
+                closeModals();
+                showToast("Payment Successful! Session Unlocked.");
+                openChat(state.pendingPayment);
+                state.pendingPayment = null;
+            }, 1500);
+        }
+
+        // --- Chat System ---
+        function openChat(user) {
+            state.activeChat = user.name;
+            switchView('chat');
+            document.getElementById('chat-header-name').innerText = `Chat with ${user.name}`;
+            
+            if(!state.chats[user.name]) {
+                state.chats[user.name] = [{ text: `Hi ${state.currentUser.name}! How can I help?`, type: 'theirs' }];
+            }
+            renderChat();
+        }
+
+        function renderChat() {
+            const box = document.getElementById('chat-box');
+            box.innerHTML = '';
+            const msgs = state.chats[state.activeChat] || [];
+            msgs.forEach(m => {
+                const div = document.createElement('div');
+                div.className = `msg ${m.type === 'mine' ? 'msg-mine' : 'msg-theirs'}`;
+                div.innerText = m.text;
+                box.appendChild(div);
+            });
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const txt = input.value;
+            if(!txt || !state.activeChat) return;
+            state.chats[state.activeChat].push({ text: txt, type: 'mine' });
+            input.value = '';
+            renderChat();
+            setTimeout(() => {
+                state.chats[state.activeChat].push({ text: "Thanks for reaching out! I'll check and reply.", type: 'theirs' });
+                renderChat();
+            }, 1000);
+        }
+
+        // --- Utilities ---
+        function setupProfile() {
+            document.getElementById('profile-name').innerText = state.currentUser.name;
+            document.getElementById('profile-role').innerText = state.currentUser.role.toUpperCase() + " @ " + state.currentUser.college;
+            document.getElementById('profile-img').src = state.currentUser.avatar;
+            document.getElementById('profile-verified').innerText = state.currentUser.isVerified ? "Verified" : "Not Verified";
+            document.getElementById('profile-verified').style.color = state.currentUser.isVerified ? "var(--success)" : "var(--danger)";
+        }
+
+        function closeModals() {
+            document.querySelectorAll('.modal-overlay').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('[id^="menu-"]').forEach(el => el.classList.add('hidden'));
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg; t.style.opacity = 1;
+            setTimeout(() => t.style.opacity = 0, 3000);
+        }
+
+        // Close menus on click outside
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.post-header')) {
+                document.querySelectorAll('[id^="menu-"]').forEach(el => el.classList.add('hidden'));
+            }
+        });
+    </script>
+</body>
+</html>
